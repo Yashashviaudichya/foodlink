@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>FoodLink — Food Donation Prototype</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    :root{
+      --primary:#2f855a;
+      --accent:#2563eb;
+      --muted:#6b7280;
+      --card:#ffffff;
+      --bg:#f3f6f8;
+      --radius:12px;
+      --pad:16px;
+      font-family: Inter, system-ui, Arial, sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:#111827;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+    header{
+      background:linear-gradient(90deg,var(--primary),#38a169);
+      color:white;
+      padding:18px var(--pad);
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+    }
+    header h1{margin:0;font-size:18px}
+    header .nav-buttons button{
+      background:transparent;
+      border:1px solid rgba(255,255,255,0.2);
+      color:white;
+      padding:8px 10px;
+      border-radius:8px;
+      cursor:pointer;
+    }
+    .wrap{
+      max-width:980px;
+      margin:20px auto;
+      padding:0 var(--pad);
+    }
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      padding:18px;
+      box-shadow:0 6px 18px rgba(15,23,42,0.06);
+      margin-bottom:18px;
+    }
+    .center{display:flex;gap:12px;align-items:center;justify-content:center}
+    .btn{
+      background:var(--primary);
+      color:white;
+      border:none;
+      padding:10px 14px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+    }
+    .btn.secondary{background:var(--accent)}
+    .hidden{display:none}
+    input, select, textarea{
+      width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ee;margin-top:8px;
+    }
+    label{font-size:13px;color:var(--muted);margin-top:12px;display:block}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:10px;border-bottom:1px solid #eef2f6;text-align:left;font-size:14px}
+    th{color:var(--muted);font-weight:600}
+    .claim-btn{background:#2563eb;color:white;padding:8px 10px;border-radius:8px;border:none;cursor:pointer}
+    .small{font-size:13px;color:var(--muted)}
+    .flex{display:flex;gap:12px;align-items:center}
+    .pill{background:#ecfdf5;color:#065f46;padding:6px 8px;border-radius:999px;font-weight:700}
+    /* responsive */
+    @media (max-width:720px){
+      header{flex-direction:column;align-items:flex-start;gap:10px}
+      .flex{flex-direction:column;align-items:flex-start}
+      th,td{font-size:13px}
+    }
+    /* report print */
+    @media print{
+      header, .no-print{display:none}
+      body{background:white}
+    }
+    .report-title{font-size:20px;margin-bottom:6px}
+    .muted{color:var(--muted)}
+    .kbd{background:#f8fafc;border:1px solid #e6eef6;padding:6px 8px;border-radius:6px;font-weight:600}
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>FoodLink — Food Donation Prototype</h1>
+    <div class="small">Demo: Donor → List food • NGO → Claim / Mark Collected</div>
+  </div>
+  <div class="nav-buttons no-print" id="topControls">
+    <button onclick="showView('login')">Home</button>
+    <button onclick="showView('report')">Report</button>
+    <button onclick="showView('status')">Status</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- LOGIN -->
+  <div class="card" id="view-login">
+    <h2 style="margin:0 0 8px 0">Login</h2>
+    <div class="center" style="flex-wrap:wrap">
+      <div style="min-width:180px">
+        <div class="pill" style="margin-bottom:8px">Donor</div>
+        <button class="btn" onclick="enterAs('donor')">Login as Donor</button>
+      </div>
+      <div style="min-width:180px">
+        <div class="pill" style="margin-bottom:8px">NGO / Collector</div>
+        <button class="btn secondary" onclick="enterAs('ngo')">Login as NGO</button>
+      </div>
+    </div>
+    <p class="small" style="margin-top:12px">Tip: Use donor to add items; then open NGO to claim them.</p>
+  </div>
+
+  <!-- DONOR DASHBOARD -->
+  <div class="card hidden" id="view-donor">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h2 style="margin:0">Donor Dashboard</h2>
+        <div class="small">Add details of surplus food (example values shown)</div>
+      </div>
+      <div class="no-print">
+        <button class="btn" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <form id="donorForm" onsubmit="return addListingFromForm()">
+      <label>Donor Name (Hotel / Hostel / Mess)</label>
+      <input id="donorName" placeholder="e.g., XYZ Hostel" required>
+
+      <label>Food Name / Type</label>
+      <input id="foodName" placeholder="e.g., Chapati & Sabzi" required>
+
+      <label>Quantity</label>
+      <input id="quantity" placeholder="e.g., 20 plates" required>
+
+      <label>Expiry / Valid Till</label>
+      <input id="expiry" placeholder="e.g., Till 9:00 PM" required>
+
+      <label>Location</label>
+      <input id="location" placeholder="e.g., Sitapura Hostel, Jaipur" required>
+
+      <div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap">
+        <button class="btn" type="submit">Submit Food</button>
+        <button type="button" class="btn secondary" onclick="fillExample()">Fill Example</button>
+      </div>
+    </form>
+
+    <p class="small" style="margin-top:12px">After submitting, switch to NGO view to claim the food.</p>
+  </div>
+
+  <!-- NGO DASHBOARD -->
+  <div class="card hidden" id="view-ngo">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h2 style="margin:0">NGO Dashboard</h2>
+        <div class="small">Available food listings (click Claim to collect)</div>
+      </div>
+      <div class="no-print">
+        <button class="btn" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <table id="foodTable" aria-live="polite">
+      <thead>
+        <tr><th>Donor</th><th>Food</th><th>Quantity</th><th>Pickup Before</th><th>Location</th><th>Action</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <div style="margin-top:10px">
+      <small class="muted">Note: Collected items will move to the Status page.</small>
+    </div>
+  </div>
+
+  <!-- STATUS PAGE -->
+  <div class="card hidden" id="view-status">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <h2 style="margin:0">Status Update</h2>
+        <div class="small">Tracks collected vs available listings</div>
+      </div>
+      <div class="no-print">
+        <button class="btn" onclick="clearCollected()">Clear Collected</button>
+      </div>
+    </div>
+
+    <table id="statusTable">
+      <thead>
+        <tr><th>Donor</th><th>Food</th><th>Quantity</th><th>Pickup Before</th><th>Location</th><th>Status</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+  <!-- REPORT PAGE -->
+  <div class="card hidden" id="view-report">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div class="report-title">FoodLink: A Platform for Connecting Extra Food with NGOs</div>
+        <div class="muted">Prototype report (suitable to submit or print)</div>
+      </div>
+      <div class="no-print" style="display:flex;gap:8px">
+        <button class="btn" onclick="window.print()">Print / Save as PDF</button>
+        <button class="btn secondary" onclick="showView('login')">Close</button>
+      </div>
+    </div>
+
+    <div style="margin-top:12px;line-height:1.5">
+      <h3 style="margin-bottom:6px">Abstract</h3>
+      <p>Food wastage is one of the major issues in urban areas, especially in hostels, hotels, restaurants, and messes. At the same time, millions of people struggle for one meal daily. Our project proposes a web-based platform where donors (like hostels, restaurants, canteens, individuals) can list surplus food, and NGOs or volunteers can easily access and collect it. This initiative ensures food redistribution, reduces wastage, and helps feed the needy.</p>
+
+      <h3>Objective</h3>
+      <ul>
+        <li>To minimize food wastage.</li>
+        <li>To provide a simple bridge between food donors and NGOs.</li>
+        <li>To create an easy-to-use system where NGOs can quickly locate available food.</li>
+      </ul>
+
+      <h3>Scope</h3>
+      <ul>
+        <li>Can be used by hostels, hotels, and messes.</li>
+        <li>NGOs can instantly check for food availability nearby.</li>
+        <li>Can be expanded into a mobile app in the future.</li>
+      </ul>
+
+      <h3>Modules (Prototype Level)</h3>
+      <ol>
+        <li>Login/Signup → Donor & NGO accounts.</li>
+        <li>Donor Dashboard → Add food details: Food type, quantity, expiry time, and location.</li>
+        <li>NGO Dashboard → View available food listings with location & expiry time.</li>
+        <li>Status Update → Mark as “Collected” after food pickup.</li>
+      </ol>
+
+      <h3>Technology Stack (Prototype)</h3>
+      <p><strong>Frontend:</strong> HTML, CSS, JavaScript<br><strong>Backend:</strong> PHP/Node.js (for actual project; for prototype can be skipped)<br><strong>Database:</strong> MySQL / Firebase (for real project; prototype can use dummy table)<br><strong>Design Tools:</strong> Figma/Canva for wireframes</p>
+
+      <h3>Prototype Example Screens (Wireframes)</h3>
+      <pre style="background:#f8fafc;padding:12px;border-radius:8px;border:1px solid #eef2f6">
+Screen 1: Login Page
+[ DONOR LOGIN ]   [ NGO LOGIN ]
+
+Screen 2: Donor Dashboard (Form)
+Food Name:  [ Chapati & Sabzi ]
+Quantity:   [ 20 plates ]
+Expiry:     [ 9:00 PM ]
+Location:   [ Sitapura Hostel ]
+[ SUBMIT FOOD ]
+
+Screen 3: NGO Dashboard (Food Listings)
+Donor: XYZ Hostel
+Food:  20 plates Chapati & Sabzi
+Expiry: 9:00 PM
+Location: Sitapura, Jaipur
+[ CLAIM / COLLECT ]
+
+Screen 4: Status Page
+XYZ Hostel - Chapati & Sabzi    Status: [ COLLECTED ]
+      </pre>
+
+      <p class="muted">This much is enough as a prototype demo. Attach screenshots of the running prototype when submitting, or use the browser Print → Save as PDF to generate a report for submission.</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  /********
+   * Prototype Data
+   ********/
+  // initial sample listings (as in your wireframe)
+  let foodListings = [
+    { donor: "XYZ Hostel", food: "Chapati & Sabzi", qty: "20 plates", expiry: "9:00 PM", location: "Sitapura, Jaipur", collected: false, createdAt: Date.now() - 1000*60*60 },
+    { donor: "ABC Mess", food: "Pulao", qty: "10 plates", expiry: "8:30 PM", location: "Gopalpura", collected: false, createdAt: Date.now() - 1000*60*30 }
+  ];
+
+  // view control
+  function showView(view){
+    const views = ['login','donor','ngo','status','report'];
+    views.forEach(v=>{
+      document.getElementById('view-'+v).classList.add('hidden');
+    });
+    document.getElementById('view-'+view).classList.remove('hidden');
+
+    // render table if needed
+    if(view === 'ngo' || view === 'status'){
+      renderFoodTable();
+      renderStatusTable();
+    }
+  }
+
+  // initial landing
+  showView('login');
+
+  /********
+   * Login / Navigation
+   ********/
+  function enterAs(role){
+    if(role === 'donor'){
+      showView('donor');
+      // prefill example small tip
+    } else {
+      showView('ngo');
+    }
+    // hide top controls on mobile? keep as is
+  }
+  function logout(){
+    showView('login');
+  }
+
+  /********
+   * Donor form
+   ********/
+  function fillExample(){
+    document.getElementById('donorName').value = "New Hostel";
+    document.getElementById('foodName').value = "Chapati & Sabzi";
+    document.getElementById('quantity').value = "15 plates";
+    document.getElementById('expiry').value = "Till 8:45 PM";
+    document.getElementById('location').value = "Sitapura Hostel";
+  }
+
+  function addListingFromForm(){
+    const donor = document.getElementById('donorName').value.trim();
+    const food = document.getElementById('foodName').value.trim();
+    const qty = document.getElementById('quantity').value.trim();
+    const expiry = document.getElementById('expiry').value.trim();
+    const location = document.getElementById('location').value.trim();
+
+    if(!donor || !food || !qty || !expiry || !location){
+      alert('Please fill all fields');
+      return false;
+    }
+
+    foodListings.unshift({
+      donor, food, qty, expiry, location, collected: false, createdAt: Date.now()
+    });
+
+    alert('Food listed successfully!');
+    document.getElementById('donorForm').reset();
+
+    // If NGO view open, refresh table
+    renderFoodTable();
+    return false; // prevent real submit
+  }
+
+  /********
+   * NGO table & actions
+   ********/
+  function renderFoodTable(){
+    const tbody = document.querySelector('#foodTable tbody');
+    tbody.innerHTML = '';
+    const available = foodListings.filter(f => !f.collected);
+    if(available.length === 0){
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.className = 'small muted';
+      td.innerText = 'No available listings';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+    available.forEach((item, idx)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${escapeHtml(item.donor)}</td>
+        <td>${escapeHtml(item.food)}</td>
+        <td>${escapeHtml(item.qty)}</td>
+        <td>${escapeHtml(item.expiry)}</td>
+        <td>${escapeHtml(item.location)}</td>
+      `;
+      const actionTd = document.createElement('td');
+      const btn = document.createElement('button');
+      btn.className = 'claim-btn';
+      btn.innerText = 'Claim / Collected';
+      btn.onclick = function(){
+        if(confirm('Mark this listing as collected?')){
+          item.collected = true;
+          item.collectedAt = Date.now();
+          renderFoodTable();
+          renderStatusTable();
+          alert('Marked as Collected');
+        }
+      };
+      actionTd.appendChild(btn);
+      tr.appendChild(actionTd);
+      tbody.appendChild(tr);
+    });
+  }
+
+  /********
+   * Status table
+   ********/
+  function renderStatusTable(){
+    const tbody = document.querySelector('#statusTable tbody');
+    tbody.innerHTML = '';
+    if(foodListings.length === 0){
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.className = 'small muted';
+      td.innerText = 'No listings yet';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+    // show latest first
+    foodListings.slice().sort((a,b)=>b.createdAt - a.createdAt).forEach(item=>{
+      const tr = document.createElement('tr');
+      const status = item.collected ? '<span style="color:#065f46;font-weight:700">COLLECTED</span>' : '<span class="muted">AVAILABLE</span>';
+      tr.innerHTML = `
+        <td>${escapeHtml(item.donor)}</td>
+        <td>${escapeHtml(item.food)}</td>
+        <td>${escapeHtml(item.qty)}</td>
+        <td>${escapeHtml(item.expiry)}</td>
+        <td>${escapeHtml(item.location)}</td>
+        <td>${status}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function clearCollected(){
+    if(!confirm('Remove collected entries from the list? (This will keep available items)')) return;
+    foodListings = foodListings.filter(f => !f.collected);
+    renderFoodTable();
+    renderStatusTable();
+    alert('Collected entries cleared from data.');
+  }
+
+  /********
+   * Utilities
+   ********/
+  function escapeHtml(str){
+    if(!str) return '';
+    return String(str).replace(/[&<>"']/g, function(m){ return ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'})[m]; });
+  }
+
+  // auto-refresh tables when NGO or status active
+  setInterval(()=>{
+    const ngoVisible = !document.getElementById('view-ngo').classList.contains('hidden');
+    const statusVisible = !document.getElementById('view-status').classList.contains('hidden');
+    if(ngoVisible) renderFoodTable();
+    if(statusVisible) renderStatusTable();
+  }, 1500);
+
+  // initial render for tables (if user opens them directly)
+  renderFoodTable();
+  renderStatusTable();
+
+</script>
+
+</body>
+</html>
